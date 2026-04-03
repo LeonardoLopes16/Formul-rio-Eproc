@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EPROC Browser — ShaderTech</title>
+    
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+        :root {
+            --bg:        #09090b;
+            --bg-card:   #111113;
+            --bg-input:  #18181b;
+            --border:    #27272a;
+            --border-hover: #3f3f46;
+            --ring:      rgba(99,102,241,.35);
+            --text:      #fafafa;
+            --text-2:    #a1a1aa;
+            --text-3:    #71717a;
+            --accent:    #6366f1;
+            --accent-hover: #818cf8;
+            --success:   #22c55e;
+            --error:     #ef4444;
+            --warn:      #f59e0b;
+            --radius-sm: 6px;
+            --radius:    10px;
+            --radius-lg: 14px;
+            --shadow:    0 1px 3px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.25);
+            --shadow-lg: 0 4px 12px rgba(0,0,0,.5), 0 20px 48px rgba(0,0,0,.35);
+            --transition: .15s cubic-bezier(.4,0,.2,1);
+        }
+
+        html { scroll-behavior: smooth }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+            line-height: 1.6;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ---- AMBIENT GLOW ---- */
+        body::before {
+            content:"";
+            position:fixed;
+            top:-40%;left:-20%;
+            width:140%;height:140%;
+            background:
+                radial-gradient(ellipse 600px 500px at 20% 30%, rgba(99,102,241,.12), transparent),
+                radial-gradient(ellipse 500px 400px at 80% 20%, rgba(59,130,246,.08), transparent),
+                radial-gradient(ellipse 400px 350px at 60% 85%, rgba(139,92,246,.06), transparent);
+            pointer-events:none;
+            z-index:-1;
+        }
+
+        .wrapper { max-width: 680px; margin: 0 auto; padding: 0 20px }
+
+        /* ---- NAV ---- */
+        nav {
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            background: rgba(9,9,11,.75);
+            position: sticky; top: 0; z-index: 50;
+        }
+        nav .wrapper { display:flex; align-items:center; justify-content:space-between }
+        .brand { display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--text); font-weight:600; font-size:15px }
+        .brand-icon {
+            width:28px;height:28px;border-radius:7px;
+            background:linear-gradient(135deg,var(--accent),#8b5cf6);
+            display:grid;place-items:center;
+            box-shadow:0 0 0 1px rgba(99,102,241,.3), 0 2px 8px rgba(99,102,241,.25);
+        }
+        .brand-icon img { width:18px;height:18px;border-radius:3px;object-fit:cover }
+        .nav-end a { color:var(--text-3); font-size:13px; text-decoration:none; transition:color var(--transition) }
+        .nav-end a:hover { color:var(--accent-hover) }
+
+        /* ---- HEADER ---- */
+        .page-header { padding:48px 0 0; text-align:center }
+        .page-header h1 {
+            font-size:28px; font-weight:700; letter-spacing:-.02em;
+            background:linear-gradient(135deg,#fff 30%,var(--accent-hover) 100%);
+            -webkit-background-clip:text; background-clip:text; color:transparent;
+        }
+        .page-header p { color:var(--text-3); margin-top:6px; font-size:15px }
+
+        /* ---- CARD ---- */
+        .card {
+            margin-top:32px;
+            background: var(--bg-card);
+            border:1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
+        .card:hover { border-color:var(--border-hover); box-shadow:var(--shadow-lg) }
+
+        .card-body { padding:28px 28px 24px }
+
+        /* ---- SECTIONS ---- */
+        .section { margin-bottom:28px }
+        .section:last-of-type { margin-bottom:0 }
+        .section-label {
+            font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em;
+            color:var(--text-3); margin-bottom:14px; display:flex; align-items:center; gap:8px;
+        }
+        .section-label::after {
+            content:''; flex:1; height:1px; background:var(--border); opacity:.5;
+        }
+
+        /* ---- GRID ---- */
+        .row { display:grid; gap:14px; margin-bottom:14px }
+        .row:last-child { margin-bottom:0 }
+        .col-2 { grid-template-columns:1fr 1fr }
+        .col-3 { grid-template-columns:1fr 1fr 1fr }
+        .col-7-3 { grid-template-columns:1.8fr 1fr }
+
+        /* ---- FIELDS ---- */
+        .field { display:flex; flex-direction:column; gap:5px; min-width:0 }
+        .field > label {
+            font-size:12px; font-weight:500; color:var(--text-2);
+            display:flex; align-items:center; gap:4px;
+        }
+        .field > label .optional { color:var(--text-3); font-weight:400; font-style:italic }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="number"],
+        input[type="date"],
+        select {
+            height:40px; width:100%; padding:0 12px;
+            background:var(--bg-input); border:1px solid var(--border); border-radius:var(--radius-sm);
+            color:var(--text); font-family:inherit; font-size:14px;
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
+        input:focus, select:focus {
+            outline:none; border-color:var(--accent);
+            box-shadow:0 0 0 3px var(--ring);
+        }
+        input::placeholder { color:var(--text-3) }
+        input:disabled, select:disabled { opacity:.45; cursor:not-allowed }
+
+        select {
+            cursor:pointer; appearance:none;
+            padding-right:36px;
+            background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E");
+            background-repeat:no-repeat; background-position:right 12px center;
+            text-overflow:ellipsis; overflow:hidden; white-space:nowrap;
+        }
+
+        /* ---- TOGGLE (checkbox styled) ---- */
+        .toggle-row {
+            display:flex; align-items:center; gap:10px;
+            cursor:pointer; user-select:none;
+        }
+        .toggle-row input[type="checkbox"] {
+            width:36px; height:20px; appearance:none; -webkit-appearance:none;
+            background:var(--border); border:none; border-radius:999px;
+            position:relative; cursor:pointer; transition:background var(--transition);
+            flex-shrink:0; padding:0;
+        }
+        .toggle-row input[type="checkbox"]::after {
+            content:''; position:absolute; top:2px; left:2px;
+            width:16px; height:16px; border-radius:50%; background:#fff;
+            transition:transform var(--transition);
+        }
+        .toggle-row input[type="checkbox"]:checked { background:var(--accent) }
+        .toggle-row input[type="checkbox"]:checked::after { transform:translateX(16px) }
+        .toggle-row input[type="checkbox"]:focus-visible { box-shadow:0 0 0 3px var(--ring) }
+        .toggle-row input[type="checkbox"]:disabled { opacity:.4; cursor:not-allowed }
+        .toggle-label { font-size:13px; color:var(--text-2) }
+        .toggle-label strong { color:var(--text); font-weight:500 }
+
+        /* ---- HINT / CALLOUT ---- */
+        .hint {
+            font-size:12px; color:var(--text-3); line-height:1.5;
+            padding:10px 12px; border-radius:var(--radius-sm);
+            background:rgba(99,102,241,.06); border:1px solid rgba(99,102,241,.12);
+            margin-top:10px;
+        }
+        .hint-warn {
+            background:rgba(245,158,11,.06); border-color:rgba(245,158,11,.15);
+        }
+
+        /* ---- BUTTON ---- */
+        .btn-submit {
+            width:100%; height:46px;
+            border:none; border-radius:var(--radius-sm);
+            font-family:inherit; font-size:14px; font-weight:600; letter-spacing:.01em;
+            cursor:pointer;
+            display:flex; align-items:center; justify-content:center; gap:10px;
+            background:var(--accent); color:#fff;
+            box-shadow:0 1px 2px rgba(0,0,0,.3), 0 0 0 1px rgba(99,102,241,.5), 0 8px 20px rgba(99,102,241,.2);
+            transition:all var(--transition);
+            margin-top:24px;
+        }
+        .btn-submit:hover:not(:disabled) { background:var(--accent-hover); transform:translateY(-1px); box-shadow:0 1px 2px rgba(0,0,0,.3), 0 0 0 1px rgba(129,140,248,.5), 0 12px 28px rgba(99,102,241,.28) }
+        .btn-submit:active:not(:disabled) { transform:translateY(0) }
+        .btn-submit:disabled { background:var(--border); color:var(--text-3); cursor:not-allowed; box-shadow:none; transform:none }
+
+        .spinner { width:16px;height:16px;border:2px solid transparent;border-top-color:currentColor;border-radius:50%;animation:spin .6s linear infinite }
+        @keyframes spin { to { transform:rotate(360deg) } }
+
+        /* ---- STATUS BAR ---- */
+        .status-bar {
+            display:flex; align-items:center; justify-content:space-between; gap:16px;
+            padding:14px 28px;
+            background:rgba(9,9,11,.6);
+            border-top:1px solid var(--border);
+        }
+        .status-left { display:flex; align-items:center; gap:10px }
+        .status-left strong { font-size:13px; font-weight:500; color:var(--text-2) }
+        .status-badge {
+            font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.04em;
+            font-family:'JetBrains Mono',monospace;
+            display:inline-flex; align-items:center; gap:6px;
+            padding:3px 10px; border-radius:999px;
+            background:rgba(113,113,122,.12); color:var(--text-3);
+        }
+        .status-badge .dot { width:6px;height:6px;border-radius:50%;background:var(--text-3) }
+        .status-badge.running { background:rgba(99,102,241,.12); color:var(--accent-hover) }
+        .status-badge.running .dot { background:var(--accent); animation:pulse 1.2s ease infinite }
+        .status-badge.success { background:rgba(34,197,94,.1); color:var(--success) }
+        .status-badge.success .dot { background:var(--success) }
+        .status-badge.error { background:rgba(239,68,68,.1); color:var(--error) }
+        .status-badge.error .dot { background:var(--error) }
+        @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.35} }
+
+        .status-msg { font-size:12px; color:var(--text-3); padding:0 28px 14px; line-height:1.45 }
+
+        /* ---- LOG ---- */
+        .log-section { padding:0 28px 20px }
+        .log-toggle {
+            cursor:pointer; color:var(--text-3); font-size:12px; user-select:none;
+            display:flex; align-items:center; gap:6px; margin-bottom:8px;
+        }
+        .log-toggle:hover { color:var(--accent-hover) }
+        .log-toggle svg { width:12px;height:12px;transition:transform var(--transition) }
+        details[open] .log-toggle svg { transform:rotate(90deg) }
+
+        .log-pre {
+            max-height:360px; overflow:auto;
+            background:var(--bg); border:1px solid var(--border); border-radius:var(--radius-sm);
+            padding:14px; font-family:'JetBrains Mono',monospace; font-size:11px; line-height:1.55;
+            color:var(--text-2); white-space:pre-wrap; word-break:break-word;
+        }
+
+        /* ---- FOOTER ---- */
+        footer { padding:24px 0; text-align:center; border-top:1px solid var(--border) }
+        footer span { font-size:12px; color:var(--text-3) }
+        footer a { color:var(--text-2); text-decoration:none; transition:color var(--transition) }
+        footer a:hover { color:var(--accent-hover) }
+
+        /* ---- RESPONSIVE ---- */
+        @media(max-width:640px) {
+            .col-2,.col-3,.col-7-3 { grid-template-columns:1fr }
+            .card-body { padding:20px 16px 18px }
+            .status-bar { flex-direction:column; align-items:flex-start; padding:12px 16px }
+            .status-msg,.log-section { padding-left:16px; padding-right:16px }
+            .page-header h1 { font-size:22px }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    {% raw %}
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+        
+        const OAB_OPTIONS = ['SP124809', 'SC031705', 'SP442518'];
+        const AUTOR_OPTIONS = [
+            'SANTANDER SOCIEDADE DE CREDITO, FINANCIAMENTO E INVESTIMENTO S.A.',
+            'BANCO RCI BRASIL S.A',
+            'BANCO PAN S.A.',
+            'AYMORÉ CRÉDITO, FINANCIAMENTO E INVESTIMENTO S.A.'
+        ];
+
+        const App = () => {
+            const [form, setForm] = useState({
+                usuario: '',
+                senha: '',
+                login_automatico: true,
+                headless: false,
+                numero_oab: OAB_OPTIONS[0],
+                classe_processual: 'Busca e Apreensao em Alienacao Fiduciaria',
+                data_inicio: '',
+                data_fim: '',
+                autor: AUTOR_OPTIONS[0],
+                max_processos: 5000,
+                max_downloads: 6,
+                delay_entre_processos: 15
+            });
+            
+            const [classes, setClasses] = useState([]);
+            const [status, setStatus] = useState('idle');
+            const [running, setRunning] = useState(false);
+            const [statusMessage, setStatusMessage] = useState('Pronto para iniciar.');
+            const [logs, setLogs] = useState([]);
+            const logRef = useRef(null);
+            
+            useEffect(() => {
+                fetch('/api/classes')
+                    .then(r => r.json())
+                    .then(setClasses)
+                    .catch(() => setClasses(['Busca e Apreensao em Alienacao Fiduciaria']));
+            }, []);
+
+            useEffect(() => {
+                if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
+            }, [logs]);
+            
+            useEffect(() => {
+                if (!running) return;
+                const poll = setInterval(async () => {
+                    try {
+                        const r = await fetch('/api/status');
+                        const data = await r.json();
+                        if (Array.isArray(data.logs) && data.logs.length > 0) setLogs(data.logs);
+                        if (data.running) {
+                            setStatus('running');
+                            if (data.message) setStatusMessage(data.message);
+                            return;
+                        }
+                        setRunning(false);
+                        setStatus(data.success ? 'success' : 'error');
+                        if (Array.isArray(data.logs)) setLogs(data.logs);
+                        if (!data.success && data.logs?.length > 0) {
+                            const last = data.logs[data.logs.length - 1];
+                            setStatusMessage(last?.length > 0 ? `Última linha: ${last.slice(0,200)}` : 'Encerrada com erro.');
+                        } else if (data.success) {
+                            setStatusMessage('Concluído com sucesso.');
+                        }
+                        clearInterval(poll);
+                    } catch (e) { console.error(e) }
+                }, 800);
+                return () => clearInterval(poll);
+            }, [running]);
+            
+            const onChange = e => {
+                const { name, value } = e.target;
+                setForm(f => ({
+                    ...f,
+                    [name]: ['max_processos','max_downloads','delay_entre_processos'].includes(name)
+                        ? parseInt(value) || 0
+                        : value
+                }));
+            };
+            
+            const onDateChange = e => {
+                const { name, value } = e.target;
+                if (!value) return setForm(f => ({ ...f, [name]: '' }));
+                const [y, m, d] = value.split('-');
+                setForm(f => ({ ...f, [name]: `${d}/${m}/${y}` }));
+            };
+            
+            const onSubmit = async e => {
+                e.preventDefault();
+                const hasU = !!form.usuario?.trim();
+                const hasS = form.senha != null && String(form.senha).length > 0;
+                const loginParOk = !form.login_automatico || (!hasU && !hasS) || (hasU && hasS);
+                const requiredValues = [form.numero_oab?.trim(), form.classe_processual?.trim(), form.data_inicio?.trim(), form.data_fim?.trim(), form.autor?.trim()];
+                const maxValido = Number.isInteger(form.max_processos) && form.max_processos >= 1;
+                if (!loginParOk) { setStatus('error'); setStatusMessage('Preencha usuário e senha juntos, ou desmarque login automático.'); return }
+                if (requiredValues.some(v => !v) || !maxValido) { setStatus('error'); setStatusMessage('Preencha todos os campos obrigatórios.'); return }
+                setRunning(true); setStatus('running'); setLogs([]); setStatusMessage('Iniciando...');
+                try {
+                    const r = await fetch('/api/execute', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(form) });
+                    const data = await r.json();
+                    if (!r.ok || !data.success) { setStatus('error'); setRunning(false); setStatusMessage(data.message || 'Falha ao iniciar.') }
+                } catch { setStatus('error'); setRunning(false); setStatusMessage('Sem conexão com o servidor.') }
+            };
+            
+            const statusLabel = { idle:'Aguardando', running:'Processando', success:'Concluído', error:'Erro' };
+            const hasUser = !!form.usuario?.trim();
+            const hasPass = form.senha != null && String(form.senha).length > 0;
+            const loginOk = !form.login_automatico || (!hasUser && !hasPass) || (hasUser && hasPass);
+            const formOk = loginOk && !!form.numero_oab?.trim() && !!form.classe_processual?.trim() && !!form.data_inicio?.trim() && !!form.data_fim?.trim() && !!form.autor?.trim() && Number.isInteger(form.max_processos) && form.max_processos >= 1;
+            
+            return (
+                <>
+                    <nav>
+                        <div className="wrapper">
+                            <a href="/" className="brand">
+                                <span className="brand-icon">
+                                    <img
+                                        src="https://shadertech.com.br/favicon.ico"
+                                        alt=""
+                                        onError={e => { e.currentTarget.style.display='none' }}
+                                    />
+                                </span>
+                                EPROC Browser
+                            </a>
+                            <div className="nav-end">
+                                <a href="https://shadertech.com.br" target="_blank" rel="noopener">shadertech.com.br</a>
+                            </div>
+                        </div>
+                    </nav>
+                    
+                    <main>
+                        <div className="wrapper">
+                            <div className="page-header">
+                                <h1>Consulta de Processos</h1>
+                                <p>Automação inteligente para o sistema EPROC-TJSC</p>
+                            </div>
+                            
+                            <div className="card">
+                                <div className="card-body">
+                                    <form onSubmit={onSubmit}>
+
+                                        {/* IDENTIFICACAO */}
+                                        <div className="section">
+                                            <div className="section-label">Identificação</div>
+                                            <div className="row col-2">
+                                                <div className="field">
+                                                    <label>Número OAB</label>
+                                                    <select name="numero_oab" value={form.numero_oab} onChange={onChange} required>
+                                                        {OAB_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
+                                                    </select>
+                                                </div>
+                                                <div className="field">
+                                                    <label>Classe Processual</label>
+                                                    <select name="classe_processual" value={form.classe_processual} onChange={onChange} required>
+                                                        {classes.map((c,i) => <option key={i} value={c}>{c}</option>)}
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* ACESSO */}
+                                        <div className="section">
+                                            <div className="section-label">Acesso ao eproc</div>
+                                            <label className="toggle-row" style={{marginBottom:12}}>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={form.login_automatico}
+                                                    onChange={e => {
+                                                        const on = e.target.checked;
+                                                        setForm(f => ({ ...f, login_automatico: on, ...(on ? {} : { headless: false }) }));
+                                                    }}
+                                                />
+                                                <span className="toggle-label"><strong>Login automático</strong> &mdash; preenche Keycloak sozinho</span>
+                                            </label>
+                                            <div className="row col-2">
+                                                <div className="field">
+                                                    <label>Usuário <span className="optional">(opcional)</span></label>
+                                                    <input type="text" name="usuario" value={form.usuario} onChange={onChange} autoComplete="username" placeholder={form.login_automatico ? 'Seu Login' : 'Ignorado'} disabled={!form.login_automatico} />
+                                                </div>
+                                                <div className="field">
+                                                    <label>Senha <span className="optional">(opcional)</span></label>
+                                                    <input type="password" name="senha" value={form.senha} onChange={onChange} autoComplete="current-password" placeholder={form.login_automatico ? 'Sua senha' : 'Ignorado'} disabled={!form.login_automatico} />
+                                                </div>
+                                            </div>
+                                            {!form.login_automatico && (
+                                                <div className="hint" style={{marginTop:12}}>
+                                                    O Chrome abrirá com janela visível para login manual. Campos acima são ignorados.
+                                                </div>
+                                            )}
+                                            <label className="toggle-row" style={{marginTop:14}}>
+                                                <input type="checkbox" checked={form.headless} onChange={e => setForm(f => ({...f, headless: e.target.checked}))} />
+                                                <span className="toggle-label">Headless (sem janela)</span>
+                                            </label>
+                                            <div className="hint hint-warn" style={{marginTop:8}}>
+                                                O Cloudflare do eproc bloqueia Chrome headless. <strong>Deixe desligado</strong> na maioria dos casos.
+                                            </div>
+                                        </div>
+
+                                        {/* FILTROS */}
+                                        <div className="section">
+                                            <div className="section-label">Filtros de busca</div>
+                                            <div className="row col-2">
+                                                <div className="field">
+                                                    <label>Data início</label>
+                                                    <input type="date" name="data_inicio" onChange={onDateChange} required />
+                                                </div>
+                                                <div className="field">
+                                                    <label>Data fim</label>
+                                                    <input type="date" name="data_fim" onChange={onDateChange} required />
+                                                </div>
+                                            </div>
+                                            <div className="row col-7-3">
+                                                <div className="field">
+                                                    <label>Autor</label>
+                                                    <select name="autor" value={form.autor} onChange={onChange} required>
+                                                        {AUTOR_OPTIONS.map(a => <option key={a} value={a}>{a}</option>)}
+                                                    </select>
+                                                </div>
+                                                <div className="field">
+                                                    <label>Varredura</label>
+                                                    <input type="number" name="max_processos" value={form.max_processos} onChange={onChange} min="100" max="50000" required />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* CONTROLE DE DOWNLOADS */}
+                                        <div className="section">
+                                            <div className="section-label">Controle de downloads</div>
+                                            <div className="row col-2">
+                                                <div className="field">
+                                                    <label>Processos a baixar</label>
+                                                    <input type="number" name="max_downloads" value={form.max_downloads} onChange={onChange} min="1" max="100" required />
+                                                </div>
+                                                <div className="field">
+                                                    <label>Pausa entre cada (seg)</label>
+                                                    <input type="number" name="delay_entre_processos" value={form.delay_entre_processos} onChange={onChange} min="5" max="300" required />
+                                                </div>
+                                            </div>
+                                            <div className="hint" style={{marginTop:8}}>
+                                                A cada <strong>3 processos</strong> o script faz uma pausa de <strong>{form.delay_entre_processos * 3}s</strong>.
+                                                Entre processos do mesmo lote: <strong>{form.delay_entre_processos}s</strong>.
+                                            </div>
+                                        </div>
+
+                                        <button type="submit" className="btn-submit" disabled={running || !formOk}>
+                                            {running
+                                                ? <><span className="spinner"></span> Executando...</>
+                                                : 'Iniciar consulta'
+                                            }
+                                        </button>
+                                    </form>
+                                </div>
+
+                                {/* STATUS BAR */}
+                                <div className="status-bar">
+                                    <div className="status-left">
+                                        <strong>Execução</strong>
+                                        <span className={`status-badge ${status}`}>
+                                            <span className="dot"></span>
+                                            {statusLabel[status]}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div className="status-msg">{statusMessage}</div>
+
+                                {/* LOG */}
+                                {(running || logs.length > 0) && (
+                                    <details className="log-section" open={running || status === 'error'}>
+                                        <summary className="log-toggle">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="m9 18 6-6-6-6"/></svg>
+                                            Log da automação ({logs.length} linhas)
+                                        </summary>
+                                        <pre className="log-pre" ref={logRef}>
+                                            {logs.length ? logs.join('\n') : 'Aguardando...'}
+                                        </pre>
+                                    </details>
+                                )}
+                            </div>
+                        </div>
+                    </main>
+                    
+                    <footer>
+                        <div className="wrapper">
+                            <span>Desenvolvido por <a href="https://shadertech.com.br" target="_blank" rel="noopener">ShaderTech</a></span>
+                        </div>
+                    </footer>
+                </>
+            );
+        };
+        
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+    {% endraw %}
+</body>
+</html>
